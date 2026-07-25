@@ -1,0 +1,111 @@
+#!/bin/bash
+#
+# analyze.sh — RISC-V simulation log analyzer (v1: core parsing)
+#
+# Usage: ./analyze.sh <logfile> [--verbose] [--help]
+
+set -euo pipefail
+
+SCRIPT_NAME="$(basename "$0")"
+VERBOSE=0
+LOGFILE=""
+
+print_usage() {
+    cat <<EOF
+Usage: ${SCRIPT_NAME} <logfile> [--verbose] [--help]
+
+Analyze a RISC-V simulation log file and print a summary report.
+EOF
+}
+
+error_exit() {
+    echo "Error: $1" >&2
+    echo "Try '${SCRIPT_NAME} --help' for usage information." >&2
+    exit 1
+}
+
+log_verbose() {
+    [ "$VERBOSE" -eq 1 ] && echo "[VERBOSE] $1" >&2
+    return 0
+}
+
+parse_log() {
+    local file="$1"
+
+    [ -f "$file" ] || error_exit "Log file not found: $file"
+    [ -r "$file" ] || error_exit "Log file is not readable: $file"
+
+    log_verbose "Parsing log file: $file"
+
+    PASS_COUNT=$(grep -c "TEST PASS:" "$file" 2>/dev/null || true)
+    FAIL_COUNT=$(grep -c "TEST FAIL:" "$file" 2>/dev/null || true)
+    SKIP_COUNT=$(grep -c "TEST SKIP:" "$file" 2>/dev/null || true)
+    PASS_COUNT=${PASS_COUNT:-0}
+    FAIL_COUNT=${FAIL_COUNT:-0}
+    SKIP_COUNT=${SKIP_COUNT:-0}
+    TOTAL_TESTS=$((PASS_COUNT + FAIL_COUNT + SKIP_COUNT))
+
+    if [ "$TOTAL_TESTS" -eq 0 ]; then
+        error_exit "No recognizable test results found in $file"
+    fi
+
+    mapfile -t FAIL_NAMES < <(grep "TEST FAIL:" "$file" | \
+        sed -E 's/.*TEST FAIL:[[:space:]]*([^ ]+).*/\1/')
+}
+
+render_text_report() {
+    local pass_pct fail_pct skip_pct
+    pass_pct=$(awk -v p="$PASS_COUNT" -v t="$TOTAL_TESTS" 'BEGIN{printf "%.1f", (p/t)*100}')
+    fail_pct=$(awk -v f="$FAIL_COUNT" -v t="$TOTAL_TESTS" 'BEGIN{printf "%.1f", (f/t)*100}')
+    skip_pct=$(awk -v s="$SKIP_COUNT" -v t="$TOTAL_TESTS" 'BEGIN{printf "%.1f", (s/t)*100}')
+
+    echo "=== RISC-V Simulation Log Analysis ==="
+    echo "Log file: $LOGFILE"
+    echo
+    echo "--- Results Summary ---"
+    echo "Total tests: $TOTAL_TESTS"
+    printf "Passed:      %d (%s%%)\n" "$PASS_COUNT" "$pass_pct"
+    printf "Failed:      %d (%s%%)\n" "$FAIL_COUNT" "$fail_pct"
+    printf "Skipped:     %d (%s%%)\n" "$SKIP_COUNT" "$skip_pct"
+    echo
+
+    if [ "$FAIL_COUNT" -gt 0 ]; then
+        echo "--- Failed Tests ---"
+        local i=1
+        for name in "${FAIL_NAMES[@]}"; do
+            echo "  $i. $name"
+            i=$((i + 1))
+        done
+        echo
+    fi
+
+    if [ "$FAIL_COUNT" -eq 0 ]; then
+        echo "--- Verdict: PASS ---"
+    else
+        echo "--- Verdict: FAIL ---"
+    fi
+}
+
+if [ $# -eq 0 ]; then
+    print_usage
+    exit 1
+fi
+
+case "$1" in
+    --help) print_usage; exit 0 ;;
+    --*) error_exit "The log file must be given as the first argument" ;;
+    *) LOGFILE="$1"; shift ;;
+esac
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --verbose) VERBOSE=1; shift ;;
+        --help) print_usage; exit 0 ;;
+        *) error_exit "Unknown option: $1" ;;
+    esac
+done
+
+parse_log "$LOGFILE"
+render_text_report
+
+if [ "$FAIL_COUNT" -eq 0 ]; then exit 0; else exit 1; fi
