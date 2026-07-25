@@ -1,20 +1,28 @@
 #!/bin/bash
 #
-# analyze.sh — RISC-V simulation log analyzer (v2: + timing statistics)
+# analyze.sh — RISC-V simulation log analyzer (v3: + CSV output format)
 #
-# Usage: ./analyze.sh <logfile> [--verbose] [--help]
+# Usage: ./analyze.sh <logfile> [--format text|csv] [--output <path>] [--verbose] [--help]
 
 set -euo pipefail
 
 SCRIPT_NAME="$(basename "$0")"
+FORMAT="text"
+OUTPUT_PATH=""
 VERBOSE=0
 LOGFILE=""
 
 print_usage() {
     cat <<EOF
-Usage: ${SCRIPT_NAME} <logfile> [--verbose] [--help]
+Usage: ${SCRIPT_NAME} <logfile> [OPTIONS]
 
 Analyze a RISC-V simulation log file and print a summary report.
+
+Options:
+  --format [text|csv]    Output format (default: text)
+  --output <path>        Write the report to a file instead of stdout
+  --verbose              Print extra diagnostic information
+  --help                 Show this help message and exit
 EOF
 }
 
@@ -56,7 +64,6 @@ parse_log() {
         grep -oE '\([0-9]+\.[0-9]+s\)' | tr -d '()s')
 }
 
-# Compute MIN_TIME, MAX_TIME, AVG_TIME, MIN_TEST, MAX_TEST from TIMES[].
 compute_stats() {
     if [ "${#TIMES[@]}" -eq 0 ]; then
         MIN_TIME="N/A"; MAX_TIME="N/A"; AVG_TIME="N/A"
@@ -113,6 +120,24 @@ render_text_report() {
     fi
 }
 
+# Render the report as CSV (key,value pairs — easy to pipe into other tools).
+render_csv_report() {
+    echo "metric,value"
+    echo "log_file,$LOGFILE"
+    echo "total_tests,$TOTAL_TESTS"
+    echo "passed,$PASS_COUNT"
+    echo "failed,$FAIL_COUNT"
+    echo "skipped,$SKIP_COUNT"
+    echo "min_time_s,$MIN_TIME"
+    echo "max_time_s,$MAX_TIME"
+    echo "avg_time_s,$AVG_TIME"
+    local i=1
+    for name in "${FAIL_NAMES[@]}"; do
+        echo "failed_test_$i,$name"
+        i=$((i + 1))
+    done
+}
+
 if [ $# -eq 0 ]; then
     print_usage
     exit 1
@@ -126,14 +151,38 @@ esac
 
 while [ $# -gt 0 ]; do
     case "$1" in
+        --format)
+            [ $# -ge 2 ] || error_exit "--format requires an argument (text|csv)"
+            FORMAT="$2"; shift 2 ;;
+        --output)
+            [ $# -ge 2 ] || error_exit "--output requires a path argument"
+            OUTPUT_PATH="$2"; shift 2 ;;
         --verbose) VERBOSE=1; shift ;;
         --help) print_usage; exit 0 ;;
         *) error_exit "Unknown option: $1" ;;
     esac
 done
 
+case "$FORMAT" in
+    text|csv) ;;
+    *) error_exit "Invalid --format value: '$FORMAT' (expected 'text' or 'csv')" ;;
+esac
+
 parse_log "$LOGFILE"
 compute_stats
-render_text_report
+
+if [ "$FORMAT" = "csv" ]; then
+    REPORT=$(render_csv_report)
+else
+    REPORT=$(render_text_report)
+fi
+
+if [ -n "$OUTPUT_PATH" ]; then
+    mkdir -p "$(dirname "$OUTPUT_PATH")"
+    echo "$REPORT" > "$OUTPUT_PATH"
+    log_verbose "Report written to $OUTPUT_PATH"
+else
+    echo "$REPORT"
+fi
 
 if [ "$FAIL_COUNT" -eq 0 ]; then exit 0; else exit 1; fi
