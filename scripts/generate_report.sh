@@ -17,10 +17,12 @@ TEST_DIR="$PROJECT_ROOT/test_data"
 
 mkdir -p "$OUTPUT_DIR"
 
+# Build a single <tr> for one log file by pulling stats from analyze.sh's
+# CSV output.
 html_row() {
     local file="$1"
     local csv
-    csv=$("$ANALYZE" "$file" --format csv)
+    csv=$("$ANALYZE" "$file" --format csv || true)
 
     local total pass fail skip
     total=$(echo "$csv" | awk -F, '$1=="total_tests"{print $2}')
@@ -52,15 +54,17 @@ cat <<HTML_HEAD
 <style>
   body { font-family: Arial, Helvetica, sans-serif; margin: 2rem; background:#f7f7f7; color:#1a1a2e; }
   h1 { color: #14213d; }
-  table { border-collapse: collapse; width: 100%; background: white; }
+  table { border-collapse: collapse; width: 100%; background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
   th, td { border: 1px solid #ddd; padding: 8px 14px; text-align: left; }
   th { background: #14213d; color: white; }
   tr.fail { background: #fdecea; }
   tr.pass { background: #eafaf1; }
+  .timestamp { color: #666; font-size: 0.9rem; }
 </style>
 </head>
 <body>
 <h1>RISC-V Simulation Log Report</h1>
+<p class="timestamp">Generated: $(date '+%Y-%m-%d %H:%M:%S')</p>
 <table>
   <tr><th>Log File</th><th>Total</th><th>Passed</th><th>Failed</th><th>Skipped</th></tr>
 HTML_HEAD

@@ -1,3 +1,6 @@
+# Makefile for riscv-log-analyzer
+# Automates running, testing, and reporting for the log analyzer scripts.
+
 SHELL       := /bin/bash
 SCRIPTS_DIR := scripts
 TEST_DIR    := test_data
@@ -9,7 +12,7 @@ REPORT      := $(SCRIPTS_DIR)/generate_report.sh
 
 LOGS        := $(wildcard $(TEST_DIR)/*.log)
 
-.PHONY: all test report clean setup help
+.PHONY: all test report clean help setup
 
 ## all: Run the analyzer on every log file in test_data/
 all: $(OUTPUT_DIR)
@@ -42,7 +45,7 @@ report: $(OUTPUT_DIR)
 	@chmod +x $(SCRIPTS_DIR)/*.sh
 	@for log in $(LOGS); do \
 		name=$$(basename "$$log" .log); \
-		$(ANALYZE) "$$log" --format csv --output $(OUTPUT_DIR)/$$name.csv; \
+		$(ANALYZE) "$$log" --format csv --output $(OUTPUT_DIR)/$$name.csv || true; \
 	done
 	@$(REPORT) $(OUTPUT_DIR)
 	@echo "Reports written to $(OUTPUT_DIR)/"
