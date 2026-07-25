@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# analyze.sh — RISC-V simulation log analyzer (v1: core parsing)
+# analyze.sh — RISC-V simulation log analyzer (v2: + timing statistics)
 #
 # Usage: ./analyze.sh <logfile> [--verbose] [--help]
 
@@ -51,6 +51,27 @@ parse_log() {
 
     mapfile -t FAIL_NAMES < <(grep "TEST FAIL:" "$file" | \
         sed -E 's/.*TEST FAIL:[[:space:]]*([^ ]+).*/\1/')
+
+    mapfile -t TIMES < <(grep -E "TEST (PASS|FAIL):" "$file" | \
+        grep -oE '\([0-9]+\.[0-9]+s\)' | tr -d '()s')
+}
+
+# Compute MIN_TIME, MAX_TIME, AVG_TIME, MIN_TEST, MAX_TEST from TIMES[].
+compute_stats() {
+    if [ "${#TIMES[@]}" -eq 0 ]; then
+        MIN_TIME="N/A"; MAX_TIME="N/A"; AVG_TIME="N/A"
+        MIN_TEST="N/A"; MAX_TEST="N/A"
+        return
+    fi
+
+    local names_times
+    mapfile -t names_times < <(grep -E "TEST (PASS|FAIL):" "$LOGFILE" | \
+        sed -E 's/.*TEST (PASS|FAIL):[[:space:]]*([^ ]+)[[:space:]]*\(([0-9.]+)s\).*/\2 \3/')
+
+    read -r MIN_TEST MIN_TIME <<< "$(printf '%s\n' "${names_times[@]}" | sort -k2 -n | head -1)"
+    read -r MAX_TEST MAX_TIME <<< "$(printf '%s\n' "${names_times[@]}" | sort -k2 -n | tail -1)"
+    AVG_TIME=$(printf '%s\n' "${TIMES[@]}" | \
+        awk '{sum+=$1; n++} END {if (n>0) printf "%.2f", sum/n; else print "0.00"}')
 }
 
 render_text_report() {
@@ -79,6 +100,12 @@ render_text_report() {
         echo
     fi
 
+    echo "--- Timing Statistics ---"
+    echo "Min time: ${MIN_TIME}s ($MIN_TEST)"
+    echo "Max time: ${MAX_TIME}s ($MAX_TEST)"
+    echo "Avg time: ${AVG_TIME}s"
+    echo
+
     if [ "$FAIL_COUNT" -eq 0 ]; then
         echo "--- Verdict: PASS ---"
     else
@@ -106,6 +133,7 @@ while [ $# -gt 0 ]; do
 done
 
 parse_log "$LOGFILE"
+compute_stats
 render_text_report
 
 if [ "$FAIL_COUNT" -eq 0 ]; then exit 0; else exit 1; fi
