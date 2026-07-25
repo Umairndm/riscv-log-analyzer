@@ -8,7 +8,7 @@ SETUP       := $(SCRIPTS_DIR)/setup_env.sh
 
 LOGS        := $(wildcard $(TEST_DIR)/*.log)
 
-.PHONY: all test clean setup help
+.PHONY: all test report clean setup help
 
 ## all: Run the analyzer on every log file in test_data/
 all: $(OUTPUT_DIR)
@@ -35,6 +35,15 @@ test: $(OUTPUT_DIR)
 		echo "  [PASS] sample_fail.log correctly reports failure (exit 1)"; \
 	fi
 	@echo "All regression tests completed successfully."
+
+## report: Generate a CSV report per log file into output/
+report: $(OUTPUT_DIR)
+	@chmod +x $(SCRIPTS_DIR)/*.sh
+	@for log in $(LOGS); do \
+		name=$$(basename "$$log" .log); \
+		$(ANALYZE) "$$log" --format csv --output $(OUTPUT_DIR)/$$name.csv; \
+	done
+	@echo "CSV reports written to $(OUTPUT_DIR)/"
 
 ## clean: Remove all generated output files
 clean:
