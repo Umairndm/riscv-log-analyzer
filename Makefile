@@ -5,6 +5,7 @@ OUTPUT_DIR  := output
 
 ANALYZE     := $(SCRIPTS_DIR)/analyze.sh
 SETUP       := $(SCRIPTS_DIR)/setup_env.sh
+REPORT      := $(SCRIPTS_DIR)/generate_report.sh
 
 LOGS        := $(wildcard $(TEST_DIR)/*.log)
 
@@ -36,14 +37,15 @@ test: $(OUTPUT_DIR)
 	fi
 	@echo "All regression tests completed successfully."
 
-## report: Generate a CSV report per log file into output/
+## report: Generate CSV + HTML reports for every log file into output/
 report: $(OUTPUT_DIR)
 	@chmod +x $(SCRIPTS_DIR)/*.sh
 	@for log in $(LOGS); do \
 		name=$$(basename "$$log" .log); \
 		$(ANALYZE) "$$log" --format csv --output $(OUTPUT_DIR)/$$name.csv; \
 	done
-	@echo "CSV reports written to $(OUTPUT_DIR)/"
+	@$(REPORT) $(OUTPUT_DIR)
+	@echo "Reports written to $(OUTPUT_DIR)/"
 
 ## clean: Remove all generated output files
 clean:
