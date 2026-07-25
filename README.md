@@ -1,5 +1,5 @@
 # riscv-log-analyzer
 
-A shell-based tool for parsing RISC-V simulation log files.
+A comprehensive shell-based toolkit for parsing RISC-V simulation logs, built to help teams quickly spot failing tests across large regression suites without manually scrolling through thousands of log lines.
 
-Project for MEDS Module 1 Grand Assignment (UET Lahore, Summer 2026).
+Developed as part of the MEDS Module 1 Grand Assignment.
