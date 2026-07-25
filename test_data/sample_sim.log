@@ -1,0 +1,26 @@
+[2026-05-02 14:00:00] TEST START: rv32i-lui
+[2026-05-02 14:00:00] TEST PASS: rv32i-lui (0.44s)
+[2026-05-02 14:00:00] TEST START: rv32i-auipc
+[2026-05-02 14:00:01] TEST PASS: rv32i-auipc (0.47s)
+[2026-05-02 14:00:01] TEST START: rv32i-jal
+[2026-05-02 14:00:01] TEST PASS: rv32i-jal (0.63s)
+[2026-05-02 14:00:01] TEST START: rv32i-jalr
+[2026-05-02 14:00:02] TEST PASS: rv32i-jalr (0.66s)
+[2026-05-02 14:00:02] TEST START: rv32i-lb
+[2026-05-02 14:00:03] TEST PASS: rv32i-lb (0.52s)
+[2026-05-02 14:00:03] TEST START: rv32i-lh
+[2026-05-02 14:00:03] TEST PASS: rv32i-lh (0.51s)
+[2026-05-02 14:00:03] TEST START: rv32i-lbu
+[2026-05-02 14:00:04] TEST FAIL: rv32i-lbu (0.88s)
+[2026-05-02 14:00:04] ERROR: Zero-extension bug in load path at line 17
+[2026-05-02 14:00:04] TEST START: rv32i-lhu
+[2026-05-02 14:00:05] TEST PASS: rv32i-lhu (0.54s)
+[2026-05-02 14:00:05] TEST START: rv32i-div
+[2026-05-02 14:00:05] TEST SKIP: rv32i-div (not supported)
+[2026-05-02 14:00:05] TEST START: rv32i-rem
+[2026-05-02 14:00:05] TEST SKIP: rv32i-rem (not supported)
+[2026-05-02 14:00:05] TEST START: rv32i-fence
+[2026-05-02 14:00:06] TEST PASS: rv32i-fence (0.40s)
+[2026-05-02 14:00:06] TEST START: rv32i-ecall
+[2026-05-02 14:00:06] TEST PASS: rv32i-ecall (0.37s)
+[2026-05-02 14:05:10] SUMMARY: 12 tests, 9 passed, 1 failed, 2 skipped
