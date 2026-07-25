@@ -1,0 +1,16 @@
+# Generated reports (CSV/HTML output from analyze.sh / generate_report.sh)
+output/*
+!output/.gitkeep
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+
+# Editor / IDE files
+.vscode/
+*.swp
+*.swo
+*~
+
+# Temporary files
+*.tmp
